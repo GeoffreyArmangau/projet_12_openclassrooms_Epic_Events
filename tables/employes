@@ -1,0 +1,10 @@
+CREATE TABLE employes (
+  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  nom varchar(100),
+  prenom varchar(100),
+  email varchar(100) UNIQUE,
+  numero_employe varchar(100) UNIQUE,
+  mot_de_passe varchar(100) NOT NULL,
+  created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+  departement_id integer REFERENCES departements(id)
+);

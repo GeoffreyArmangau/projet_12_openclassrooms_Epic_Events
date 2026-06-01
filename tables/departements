@@ -1,0 +1,4 @@
+CREATE TABLE departements(
+    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nom varchar (50)
+);
