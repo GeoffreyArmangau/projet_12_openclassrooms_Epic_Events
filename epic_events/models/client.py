@@ -13,7 +13,11 @@ class Client(Base):
     phone: Mapped[str] = mapped_column(String(30), nullable=True)
     company_name: Mapped[str] = mapped_column(String(150), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc)
+    )
 
     commercial_id: Mapped[int] = mapped_column(Integer, ForeignKey("employees.id"), nullable=False)
 
