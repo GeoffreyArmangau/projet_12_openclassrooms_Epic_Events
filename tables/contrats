@@ -1,9 +1,0 @@
-CREATE TABLE contrats (
-  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  montant_total numeric(10,2),
-  montant_restant numeric(10,2),
-  est_signe boolean,
-  created_at timestamp DEFAULT CURRENT_TIMESTAMP,
-  client_id     integer REFERENCES clients(id),
-  commercial_id integer REFERENCES employes(id)
-);
