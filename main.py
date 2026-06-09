@@ -2,7 +2,7 @@ import click
 from sqlalchemy.orm import Session
 from epic_events.models.base import engine
 from epic_events.models.employee import Employee
-from epic_events.auth.auth import create_token, save_token, delete_token, get_current_user
+from epic_events.auth.auth import create_token, save_token, delete_token, get_current_user, require_auth
 
 
 @click.group()
@@ -33,11 +33,9 @@ def logout():
 
 
 @cli.command()
+@require_auth
 def whoami():
     user = get_current_user()
-    if not user:
-        click.echo("Vous n'êtes pas connecté.")
-        return
     click.echo(f"Connecté en tant qu'employé #{user['employee_id']} — département : {user['department']}")
 
 

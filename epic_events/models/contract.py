@@ -1,3 +1,4 @@
+from __future__ import annotations
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, ForeignKey, DateTime, Numeric, Boolean
 from datetime import datetime, timezone

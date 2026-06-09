@@ -1,6 +1,7 @@
 import jwt
 import os
 import json
+import functools
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from dotenv import load_dotenv
@@ -49,3 +50,30 @@ def get_current_user() -> dict | None:
         return None
     except jwt.InvalidTokenError:
         return None
+
+
+def require_auth(func):
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        user = get_current_user()
+        if not user:
+            print("Accès refusé : vous devez être connecté. Utilisez 'python main.py login'.")
+            return
+        return func(*args, **kwargs)
+    return wrapper
+
+
+def require_role(*roles):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            user = get_current_user()
+            if not user:
+                print("Accès refusé : vous devez être connecté.")
+                return
+            if user["department"] not in roles:
+                print(f"Accès refusé : cette action est réservée aux rôles {list(roles)}.")
+                return
+            return func(*args, **kwargs)
+        return wrapper
+    return decorator
