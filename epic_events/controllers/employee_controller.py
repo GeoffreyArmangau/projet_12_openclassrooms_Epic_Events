@@ -1,15 +1,66 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from epic_events.models.employee import Employee
+from epic_events.models.department import Department
 
 
-def get_all_employees(session: Session) -> list[Employee]:
-    return session.execute(select(Employee)).scalars().all()
+class EmployeeController:
+    def __init__(self, session: Session):
+        self.session = session
 
+    def get_all_employees(self) -> list[Employee]:
+        return self.session.execute(select(Employee)).scalars().all()
 
-def get_employee_by_id(session: Session, employee_id: int) -> Employee | None:
-    return session.execute(select(Employee).where(Employee.id == employee_id)).scalar_one_or_none()
+    def get_employee_by_id(self, employee_id: int) -> Employee | None:
+        return self.session.execute(select(Employee).where(Employee.id == employee_id)).scalar_one_or_none()
 
+    def get_employee_by_email(self, email: str) -> Employee | None:
+        return self.session.execute(select(Employee).where(Employee.email == email)).scalar_one_or_none()
 
-def get_employee_by_email(session: Session, email: str) -> Employee | None:
-    return session.execute(select(Employee).where(Employee.email == email)).scalar_one_or_none()
+    def create_employee(self, employee_number: str, full_name: str,
+                        email: str, password: str, department_name: str) -> Employee:
+        department = self.session.execute(
+            select(Department).where(Department.name == department_name)
+        ).scalar_one_or_none()
+        if not department:
+            raise ValueError(f"Département introuvable : {department_name}")
+
+        employee = Employee(
+            employee_number=employee_number,
+            full_name=full_name,
+            email=email,
+            department_id=department.id,
+        )
+        employee.set_password(password)
+        self.session.add(employee)
+        self.session.commit()
+        return employee
+
+    def update_employee(self, employee_id: int, **kwargs) -> Employee:
+        employee = self.get_employee_by_id(employee_id)
+        if not employee:
+            raise ValueError(f"Employé introuvable : {employee_id}")
+
+        if "password" in kwargs:
+            employee.set_password(kwargs.pop("password"))
+
+        if "department_name" in kwargs:
+            department = self.session.execute(
+                select(Department).where(Department.name == kwargs.pop("department_name"))
+            ).scalar_one_or_none()
+            if not department:
+                raise ValueError("Département introuvable")
+            employee.department_id = department.id
+
+        for key, value in kwargs.items():
+            setattr(employee, key, value)
+
+        self.session.commit()
+        return employee
+
+    def delete_employee(self, employee_id: int) -> None:
+        employee = self.get_employee_by_id(employee_id)
+        if not employee:
+            raise ValueError(f"Employé introuvable : {employee_id}")
+        self.session.delete(employee)
+        self.session.commit()

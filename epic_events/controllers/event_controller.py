@@ -1,19 +1,69 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from epic_events.models.event import Event
+from epic_events.models.contract import Contract
+from datetime import datetime
 
 
-def get_all_events(session: Session) -> list[Event]:
-    return session.execute(select(Event)).scalars().all()
+class EventController:
+    def __init__(self, session: Session):
+        self.session = session
 
+    def get_all_events(self) -> list[Event]:
+        return self.session.execute(select(Event)).scalars().all()
 
-def get_event_by_id(session: Session, event_id: int) -> Event | None:
-    return session.execute(select(Event).where(Event.id == event_id)).scalar_one_or_none()
+    def get_event_by_id(self, event_id: int) -> Event | None:
+        return self.session.execute(select(Event).where(Event.id == event_id)).scalar_one_or_none()
 
+    def get_events_without_support(self) -> list[Event]:
+        return self.session.execute(select(Event).where(Event.support_id.is_(None))).scalars().all()
 
-def get_events_without_support(session: Session) -> list[Event]:
-    return session.execute(select(Event).where(Event.support_id.is_(None))).scalars().all()
+    def get_events_by_support(self, support_id: int) -> list[Event]:
+        return self.session.execute(select(Event).where(Event.support_id == support_id)).scalars().all()
 
+    def create_event(self, title: str, start_date: datetime, end_date: datetime,
+                     location: str, attendees: int, notes: str,
+                     contract_id: int, commercial_id: int) -> Event:
+        contract = self.session.execute(
+            select(Contract).where(Contract.id == contract_id)
+        ).scalar_one_or_none()
 
-def get_events_by_support(session: Session, support_id: int) -> list[Event]:
-    return session.execute(select(Event).where(Event.support_id == support_id)).scalars().all()
+        if not contract:
+            raise ValueError(f"Contrat introuvable : {contract_id}")
+        if not contract.is_signed:
+            raise ValueError("Impossible de créer un événement sur un contrat non signé.")
+        if contract.commercial_id != commercial_id:
+            raise PermissionError("Vous n'êtes pas le commercial responsable de ce contrat.")
+        if end_date <= start_date:
+            raise ValueError("La date de fin doit être après la date de début.")
+
+        event = Event(
+            title=title,
+            start_date=start_date,
+            end_date=end_date,
+            location=location,
+            attendees=attendees,
+            notes=notes,
+            contract_id=contract_id,
+            support_id=None,
+        )
+        self.session.add(event)
+        self.session.commit()
+        return event
+
+    def update_event(self, event_id: int,
+                     current_user_id: int, current_department: str, **kwargs) -> Event:
+        event = self.get_event_by_id(event_id)
+        if not event:
+            raise ValueError(f"Événement introuvable : {event_id}")
+
+        if current_department == "support" and event.support_id != current_user_id:
+            raise PermissionError("Vous n'êtes pas le support responsable de cet événement.")
+        if current_department not in ("gestion", "support"):
+            raise PermissionError("Vous n'avez pas les droits pour modifier cet événement.")
+
+        for key, value in kwargs.items():
+            setattr(event, key, value)
+
+        self.session.commit()
+        return event
