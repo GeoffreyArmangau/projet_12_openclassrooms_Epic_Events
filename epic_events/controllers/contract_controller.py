@@ -1,3 +1,4 @@
+import sentry_sdk
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from epic_events.models.contract import Contract
@@ -46,8 +47,12 @@ class ContractController:
         if current_department != "gestion" and contract.commercial_id != current_user_id:
             raise PermissionError("Vous n'avez pas les droits pour modifier ce contrat.")
 
+        signing = kwargs.get("is_signed") is True and not contract.is_signed
+
         for key, value in kwargs.items():
             setattr(contract, key, value)
 
         self.session.commit()
+        if signing:
+            sentry_sdk.capture_message(f"Contrat signé : id={contract.id} (client_id={contract.client_id})", level="info")
         return contract

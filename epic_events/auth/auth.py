@@ -13,10 +13,11 @@ TOKEN_FILE = Path.home() / ".epicevents_token"
 TOKEN_EXPIRY_HOURS = 8
 
 
-def create_token(employee_id: int, department: str) -> str:
+def create_token(employee_id: int, department: str, role: str) -> str:
     payload = {
         "employee_id": employee_id,
         "department": department,
+        "role": role,
         "exp": datetime.now(timezone.utc) + timedelta(hours=TOKEN_EXPIRY_HOURS),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")

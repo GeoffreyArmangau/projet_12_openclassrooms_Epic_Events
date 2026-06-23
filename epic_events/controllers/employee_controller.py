@@ -1,3 +1,4 @@
+import sentry_sdk
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from epic_events.models.employee import Employee
@@ -34,6 +35,7 @@ class EmployeeController:
         employee.set_password(password)
         self.session.add(employee)
         self.session.commit()
+        sentry_sdk.capture_message(f"Employé créé : {employee.email} (id={employee.id})", level="info")
         return employee
 
     def update_employee(self, employee_id: int, **kwargs) -> Employee:
@@ -56,6 +58,7 @@ class EmployeeController:
             setattr(employee, key, value)
 
         self.session.commit()
+        sentry_sdk.capture_message(f"Employé modifié : id={employee.id}", level="info")
         return employee
 
     def delete_employee(self, employee_id: int) -> None:
