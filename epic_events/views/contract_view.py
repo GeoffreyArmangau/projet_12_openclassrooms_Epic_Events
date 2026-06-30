@@ -2,15 +2,16 @@ import click
 from rich.console import Console
 from rich.table import Table
 from sqlalchemy.orm import Session
-from epic_events.models.base import engine
+from epic_events.auth.auth import get_current_user, require_auth, require_role
 from epic_events.controllers.contract_controller import ContractController
-from epic_events.auth.auth import require_auth, require_role, get_current_user
+from epic_events.models.base import engine
 
 console = Console()
 
 
 @click.group()
 def contract():
+    """Commandes de gestion des contrats."""
     pass
 
 
@@ -19,6 +20,7 @@ def contract():
 @click.option("--unsigned", is_flag=True, help="Contrats non signés")
 @click.option("--unpaid", is_flag=True, help="Contrats non entièrement payés")
 def list(unsigned, unpaid):
+    """Affiche la liste des contrats. Filtrable par statut avec --unsigned ou --unpaid."""
     with Session(engine) as session:
         ctrl = ContractController(session)
         if unsigned:
@@ -48,6 +50,7 @@ def list(unsigned, unpaid):
 @click.option("--total", prompt="Montant total", type=float)
 @click.option("--remaining", prompt="Montant restant", type=float)
 def create(client_id, commercial_id, total, remaining):
+    """Crée un nouveau contrat (réservé à la gestion)."""
     with Session(engine) as session:
         try:
             c = ContractController(session).create_contract(
@@ -68,6 +71,7 @@ def create(client_id, commercial_id, total, remaining):
 @click.option("--remaining", default=None, type=float)
 @click.option("--signed", is_flag=True, default=None)
 def update(contract_id, total, remaining, signed):
+    """Met à jour un contrat. Accessible à la gestion et au commercial responsable."""
     user = get_current_user()
     kwargs = {}
     if total is not None:

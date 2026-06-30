@@ -1,28 +1,36 @@
 import sentry_sdk
-from sqlalchemy.orm import Session
 from sqlalchemy import select
-from epic_events.models.employee import Employee
+from sqlalchemy.orm import Session
+
 from epic_events.models.department import Department
+from epic_events.models.employee import Employee
 
 
 class EmployeeController:
+    """Gère les opérations CRUD sur les employés."""
+
     def __init__(self, session: Session):
         self.session = session
 
     def get_all_employees(self) -> list[Employee]:
+        """Retourne la liste de tous les employés."""
         return self.session.execute(select(Employee)).scalars().all()
 
     def get_employee_by_id(self, employee_id: int) -> Employee | None:
+        """Retourne un employé par son identifiant, ou None s'il n'existe pas."""
         return self.session.execute(select(Employee).where(Employee.id == employee_id)).scalar_one_or_none()
 
     def get_employee_by_email(self, email: str) -> Employee | None:
+        """Retourne un employé par son email, ou None s'il n'existe pas."""
         return self.session.execute(select(Employee).where(Employee.email == email)).scalar_one_or_none()
 
     def create_employee(self, employee_number: str, full_name: str,
                         email: str, password: str, department_name: str,
                         role: str = "standard") -> Employee:
+        """Crée un nouvel employé et le rattache à un département existant."""
         if role not in ("standard", "manager"):
             raise ValueError("Rôle invalide : choisissez 'standard' ou 'manager'.")
+
         department = self.session.execute(
             select(Department).where(Department.name == department_name)
         ).scalar_one_or_none()
@@ -43,13 +51,16 @@ class EmployeeController:
         return employee
 
     def update_employee(self, employee_id: int, **kwargs) -> Employee:
+        """Met à jour les champs d'un employé. Gère le mot de passe et le département séparément."""
         employee = self.get_employee_by_id(employee_id)
         if not employee:
             raise ValueError(f"Employé introuvable : {employee_id}")
 
+        # Le mot de passe doit être haché, pas assigné directement
         if "password" in kwargs:
             employee.set_password(kwargs.pop("password"))
 
+        # Le département est résolu par nom avant d'assigner l'ID
         if "department_name" in kwargs:
             department = self.session.execute(
                 select(Department).where(Department.name == kwargs.pop("department_name"))
@@ -66,6 +77,7 @@ class EmployeeController:
         return employee
 
     def delete_employee(self, employee_id: int) -> None:
+        """Supprime un employé. Réservé aux managers (contrôle effectué dans la vue)."""
         employee = self.get_employee_by_id(employee_id)
         if not employee:
             raise ValueError(f"Employé introuvable : {employee_id}")

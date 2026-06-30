@@ -1,12 +1,13 @@
-from __future__ import annotations
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Text
 from datetime import datetime
 from typing import Optional
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from epic_events.models.base import Base
 
 
 class Event(Base):
+    """Représente un événement organisé par Epic Events pour un client."""
+
     __tablename__ = "events"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -18,6 +19,7 @@ class Event(Base):
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     contract_id: Mapped[int] = mapped_column(Integer, ForeignKey("contracts.id"), nullable=False)
+    # support_id est nullable : l'événement peut ne pas encore avoir de support assigné
     support_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("employees.id"), nullable=True)
 
     contract: Mapped["Contract"] = relationship(back_populates="events")

@@ -1,29 +1,38 @@
-from sqlalchemy.orm import Session
-from sqlalchemy import select
-from epic_events.models.event import Event
-from epic_events.models.contract import Contract
 from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from epic_events.models.contract import Contract
+from epic_events.models.event import Event
 
 
 class EventController:
+    """Gère les opérations CRUD sur les événements."""
+
     def __init__(self, session: Session):
         self.session = session
 
     def get_all_events(self) -> list[Event]:
+        """Retourne la liste de tous les événements."""
         return self.session.execute(select(Event)).scalars().all()
 
     def get_event_by_id(self, event_id: int) -> Event | None:
+        """Retourne un événement par son identifiant, ou None s'il n'existe pas."""
         return self.session.execute(select(Event).where(Event.id == event_id)).scalar_one_or_none()
 
     def get_events_without_support(self) -> list[Event]:
+        """Retourne les événements sans support assigné."""
         return self.session.execute(select(Event).where(Event.support_id.is_(None))).scalars().all()
 
     def get_events_by_support(self, support_id: int) -> list[Event]:
+        """Retourne les événements dont le support responsable est l'employé donné."""
         return self.session.execute(select(Event).where(Event.support_id == support_id)).scalars().all()
 
     def create_event(self, title: str, start_date: datetime, end_date: datetime,
                      location: str, attendees: int, notes: str,
                      contract_id: int, commercial_id: int) -> Event:
+        """Crée un événement. Le contrat doit être signé et appartenir au commercial connecté."""
         contract = self.session.execute(
             select(Contract).where(Contract.id == contract_id)
         ).scalar_one_or_none()
@@ -53,6 +62,7 @@ class EventController:
 
     def update_event(self, event_id: int,
                      current_user_id: int, current_department: str, **kwargs) -> Event:
+        """Met à jour un événement. Accessible à la gestion et au support responsable."""
         event = self.get_event_by_id(event_id)
         if not event:
             raise ValueError(f"Événement introuvable : {event_id}")

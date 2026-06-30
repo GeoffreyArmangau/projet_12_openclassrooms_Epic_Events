@@ -2,21 +2,23 @@ import click
 from rich.console import Console
 from rich.table import Table
 from sqlalchemy.orm import Session
-from epic_events.models.base import engine
+from epic_events.auth.auth import get_current_user, require_auth, require_role
 from epic_events.controllers.employee_controller import EmployeeController
-from epic_events.auth.auth import require_auth, require_role, get_current_user
+from epic_events.models.base import engine
 
 console = Console()
 
 
 @click.group()
 def employee():
+    """Commandes de gestion des employés."""
     pass
 
 
 @employee.command()
 @require_auth
 def list():
+    """Affiche la liste de tous les employés."""
     with Session(engine) as session:
         employees = EmployeeController(session).get_all_employees()
         table = Table(title="Employés")
@@ -25,9 +27,10 @@ def list():
         table.add_column("Nom", style="white")
         table.add_column("Email", style="white")
         table.add_column("Département", style="green")
+        table.add_column("Rôle", style="yellow")
         for emp in employees:
             table.add_row(str(emp.id), emp.employee_number, emp.full_name,
-                          emp.email, emp.department.name)
+                          emp.email, emp.department.name, emp.role)
         console.print(table)
 
 
@@ -41,6 +44,7 @@ def list():
 @click.option("--role", default="standard", show_default=True,
               type=click.Choice(["standard", "manager"]), help="Rôle de l'employé")
 def create(number, name, email, password, department, role):
+    """Crée un nouvel employé (réservé à la gestion)."""
     with Session(engine) as session:
         try:
             emp = EmployeeController(session).create_employee(
@@ -51,7 +55,7 @@ def create(number, name, email, password, department, role):
                 department_name=department,
                 role=role,
             )
-            console.print(f"[green]Employé créé : {emp.full_name} ({emp.department.name})[/green]")
+            console.print(f"[green]Employé créé : {emp.full_name} ({emp.department.name} / {emp.role})[/green]")
         except ValueError as e:
             console.print(f"[red]Erreur : {e}[/red]")
 
@@ -63,7 +67,9 @@ def create(number, name, email, password, department, role):
 @click.option("--email", default=None)
 @click.option("--department", default=None)
 @click.option("--password", default=None, hide_input=True)
-def update(employee_id, name, email, department, password):
+@click.option("--role", default=None, type=click.Choice(["standard", "manager"]))
+def update(employee_id, name, email, department, password, role):
+    """Met à jour les informations d'un employé (réservé à la gestion)."""
     kwargs = {}
     if name:
         kwargs["full_name"] = name
@@ -73,6 +79,8 @@ def update(employee_id, name, email, department, password):
         kwargs["department_name"] = department
     if password:
         kwargs["password"] = password
+    if role:
+        kwargs["role"] = role
 
     with Session(engine) as session:
         try:
@@ -86,6 +94,7 @@ def update(employee_id, name, email, department, password):
 @require_role("gestion")
 @click.argument("employee_id", type=int)
 def delete(employee_id):
+    """Supprime un employé (réservé aux managers de la gestion)."""
     user = get_current_user()
     if user.get("role") != "manager":
         console.print("[red]Accès refusé : seul un manager peut supprimer un employé.[/red]")

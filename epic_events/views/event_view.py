@@ -1,17 +1,18 @@
 import click
+from datetime import datetime, timezone
 from rich.console import Console
 from rich.table import Table
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone
-from epic_events.models.base import engine
+from epic_events.auth.auth import get_current_user, require_auth, require_role
 from epic_events.controllers.event_controller import EventController
-from epic_events.auth.auth import require_auth, require_role, get_current_user
+from epic_events.models.base import engine
 
 console = Console()
 
 
 @click.group()
 def event():
+    """Commandes de gestion des événements."""
     pass
 
 
@@ -20,6 +21,7 @@ def event():
 @click.option("--no-support", is_flag=True, help="Événements sans support assigné")
 @click.option("--mine", is_flag=True, help="Mes événements (support)")
 def list(no_support, mine):
+    """Affiche la liste des événements. Filtrable avec --no-support ou --mine."""
     user = get_current_user()
     with Session(engine) as session:
         ctrl = EventController(session)
@@ -60,6 +62,7 @@ def list(no_support, mine):
 @click.option("--notes", prompt="Notes", default="")
 @click.option("--contract-id", prompt="ID contrat", type=int)
 def create(title, start, end, location, attendees, notes, contract_id):
+    """Crée un événement sur un contrat signé (réservé aux commerciaux)."""
     user = get_current_user()
     try:
         start_date = datetime.strptime(start, "%d/%m/%Y %H:%M").replace(tzinfo=timezone.utc)
@@ -93,6 +96,7 @@ def create(title, start, end, location, attendees, notes, contract_id):
 @click.option("--attendees", default=None, type=int)
 @click.option("--notes", default=None)
 def update(event_id, support_id, location, attendees, notes):
+    """Met à jour un événement. Accessible à la gestion et au support responsable."""
     user = get_current_user()
     kwargs = {}
     if support_id is not None:

@@ -2,15 +2,16 @@ import click
 from rich.console import Console
 from rich.table import Table
 from sqlalchemy.orm import Session
-from epic_events.models.base import engine
+from epic_events.auth.auth import get_current_user, require_auth, require_role
 from epic_events.controllers.client_controller import ClientController
-from epic_events.auth.auth import require_auth, require_role, get_current_user
+from epic_events.models.base import engine
 
 console = Console()
 
 
 @click.group()
 def client():
+    """Commandes de gestion des clients."""
     pass
 
 
@@ -18,6 +19,7 @@ def client():
 @require_auth
 @click.option("--mine", is_flag=True, help="Uniquement mes clients")
 def list(mine):
+    """Affiche la liste des clients. Avec --mine, filtre sur les clients du commercial connecté."""
     user = get_current_user()
     with Session(engine) as session:
         ctrl = ClientController(session)
@@ -41,6 +43,7 @@ def list(mine):
 @click.option("--phone", prompt="Téléphone")
 @click.option("--company", prompt="Entreprise")
 def create(name, email, phone, company):
+    """Crée un nouveau client rattaché au commercial connecté (réservé aux commerciaux)."""
     user = get_current_user()
     with Session(engine) as session:
         try:
@@ -64,6 +67,7 @@ def create(name, email, phone, company):
 @click.option("--phone", default=None)
 @click.option("--company", default=None)
 def update(client_id, name, email, phone, company):
+    """Met à jour un client. Seul le commercial responsable peut modifier ses clients."""
     user = get_current_user()
     kwargs = {}
     if name:
