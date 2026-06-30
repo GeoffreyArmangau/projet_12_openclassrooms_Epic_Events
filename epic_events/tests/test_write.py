@@ -53,6 +53,42 @@ class TestEmployeeWrite:
         with pytest.raises(ValueError, match="Employé introuvable"):
             EmployeeController(session).delete_employee(999)
 
+    def test_create_employee_default_role(self, session):
+        employee = EmployeeController(session).create_employee(
+            employee_number="EMP010",
+            full_name="Sans Rôle",
+            email="sans@role.com",
+            password="Password123!",
+            department_name="support",
+        )
+        assert employee.role == "standard"
+
+    def test_create_employee_manager_role(self, session):
+        employee = EmployeeController(session).create_employee(
+            employee_number="EMP011",
+            full_name="New Manager",
+            email="manager@epicevents.com",
+            password="Password123!",
+            department_name="gestion",
+            role="manager",
+        )
+        assert employee.role == "manager"
+
+    def test_create_employee_invalid_role(self, session):
+        with pytest.raises(ValueError, match="Rôle invalide"):
+            EmployeeController(session).create_employee(
+                employee_number="EMP012",
+                full_name="Bad Role",
+                email="bad@role.com",
+                password="Password123!",
+                department_name="gestion",
+                role="superadmin",
+            )
+
+    def test_update_employee_role(self, session):
+        employee = EmployeeController(session).update_employee(1, role="manager")
+        assert employee.role == "manager"
+
 
 class TestClientWrite:
     def test_create_client(self, session):

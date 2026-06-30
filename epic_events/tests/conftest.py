@@ -26,6 +26,7 @@ def session():
             employee_number="EMP001",
             full_name="Bill Boquet",
             email="bill@epicevents.com",
+            role="standard",
             department_id=commercial_dept.id,
         )
         emp_commercial.set_password("password123")
@@ -34,6 +35,7 @@ def session():
             employee_number="EMP002",
             full_name="Kate Hastroff",
             email="kate@epicevents.com",
+            role="standard",
             department_id=support_dept.id,
         )
         emp_support.set_password("password123")

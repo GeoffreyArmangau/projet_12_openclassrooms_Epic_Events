@@ -38,7 +38,9 @@ def list():
 @click.option("--email", prompt="Email")
 @click.option("--password", prompt="Mot de passe", hide_input=True, confirmation_prompt=True)
 @click.option("--department", prompt="Département (commercial/support/gestion)")
-def create(number, name, email, password, department):
+@click.option("--role", default="standard", show_default=True,
+              type=click.Choice(["standard", "manager"]), help="Rôle de l'employé")
+def create(number, name, email, password, department, role):
     with Session(engine) as session:
         try:
             emp = EmployeeController(session).create_employee(
@@ -47,6 +49,7 @@ def create(number, name, email, password, department):
                 email=email,
                 password=password,
                 department_name=department,
+                role=role,
             )
             console.print(f"[green]Employé créé : {emp.full_name} ({emp.department.name})[/green]")
         except ValueError as e:

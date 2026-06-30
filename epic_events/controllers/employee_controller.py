@@ -19,7 +19,10 @@ class EmployeeController:
         return self.session.execute(select(Employee).where(Employee.email == email)).scalar_one_or_none()
 
     def create_employee(self, employee_number: str, full_name: str,
-                        email: str, password: str, department_name: str) -> Employee:
+                        email: str, password: str, department_name: str,
+                        role: str = "standard") -> Employee:
+        if role not in ("standard", "manager"):
+            raise ValueError("Rôle invalide : choisissez 'standard' ou 'manager'.")
         department = self.session.execute(
             select(Department).where(Department.name == department_name)
         ).scalar_one_or_none()
@@ -30,6 +33,7 @@ class EmployeeController:
             employee_number=employee_number,
             full_name=full_name,
             email=email,
+            role=role,
             department_id=department.id,
         )
         employee.set_password(password)

@@ -19,9 +19,7 @@ class Employee(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), nullable=False, default="standard")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
-
     department_id: Mapped[int] = mapped_column(Integer, ForeignKey("departments.id"), nullable=False)
-
     department: Mapped["Department"] = relationship(back_populates="employees")
     clients: Mapped[list["Client"]] = relationship(back_populates="commercial")
     contracts: Mapped[list["Contract"]] = relationship(back_populates="commercial")

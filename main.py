@@ -12,7 +12,7 @@ from epic_events.views.employee_view import employee
 from epic_events.views.event_view import event
 
 load_dotenv()
-sentry_sdk.init(dsn=os.getenv("SENTRY_DSN"), traces_sample_rate=0.0)
+sentry_sdk.init(dsn=os.getenv("SENTRY_DSN"), traces_sample_rate=1.0)
 
 
 @click.group()
