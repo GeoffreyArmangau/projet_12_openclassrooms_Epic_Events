@@ -1,7 +1,6 @@
 import sentry_sdk
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from epic_events.models.department import Department
 from epic_events.models.employee import Employee
 
@@ -55,12 +54,8 @@ class EmployeeController:
         employee = self.get_employee_by_id(employee_id)
         if not employee:
             raise ValueError(f"Employé introuvable : {employee_id}")
-
-        # Le mot de passe doit être haché, pas assigné directement
         if "password" in kwargs:
             employee.set_password(kwargs.pop("password"))
-
-        # Le département est résolu par nom avant d'assigner l'ID
         if "department_name" in kwargs:
             department = self.session.execute(
                 select(Department).where(Department.name == kwargs.pop("department_name"))

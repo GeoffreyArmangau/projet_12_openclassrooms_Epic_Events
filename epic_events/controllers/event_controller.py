@@ -1,8 +1,6 @@
 from datetime import datetime
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from epic_events.models.contract import Contract
 from epic_events.models.event import Event
 

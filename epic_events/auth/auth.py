@@ -6,6 +6,9 @@ from pathlib import Path
 
 import jwt
 from dotenv import load_dotenv
+from rich.console import Console
+
+console = Console()
 
 load_dotenv()
 
@@ -66,7 +69,7 @@ def require_auth(func):
     def wrapper(*args, **kwargs):
         user = get_current_user()
         if not user:
-            print("Accès refusé : vous devez être connecté. Utilisez 'python main.py login'.")
+            console.print("[red]Accès refusé : vous devez être connecté. Utilisez 'python main.py login'.[/red]")
             return
         return func(*args, **kwargs)
     return wrapper
@@ -79,10 +82,10 @@ def require_role(*roles):
         def wrapper(*args, **kwargs):
             user = get_current_user()
             if not user:
-                print("Accès refusé : vous devez être connecté.")
+                console.print("[red]Accès refusé : vous devez être connecté.[/red]")
                 return
             if user["department"] not in roles:
-                print(f"Accès refusé : cette action est réservée aux rôles {list(roles)}.")
+                console.print(f"[red]Accès refusé : cette action est réservée aux rôles {list(roles)}.[/red]")
                 return
             return func(*args, **kwargs)
         return wrapper
