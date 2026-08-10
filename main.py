@@ -27,10 +27,14 @@ def login(email, password):
     with Session(engine) as session:
         emp = session.query(Employee).filter_by(email=email).first()
         if not emp or not emp.verify_password(password):
+            sentry_sdk.capture_message(
+                f"Tentative de connexion échouée pour l'email : {email}", level="warning"
+            )
             click.echo("Email ou mot de passe incorrect.")
             return
         token = create_token(emp.id, emp.department.name, emp.role)
         save_token(token)
+        sentry_sdk.capture_message(f"Connexion réussie : {emp.email} (id={emp.id})", level="info")
         click.echo(f"Bienvenue {emp.full_name} ({emp.department.name}) !")
 
 

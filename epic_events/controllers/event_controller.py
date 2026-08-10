@@ -1,3 +1,4 @@
+import sentry_sdk
 from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -36,12 +37,28 @@ class EventController:
         ).scalar_one_or_none()
 
         if not contract:
+            sentry_sdk.capture_message(
+                f"Tentative de création d'événement sur un contrat introuvable : id={contract_id}", level="error"
+            )
             raise ValueError(f"Contrat introuvable : {contract_id}")
         if not contract.is_signed:
+            sentry_sdk.capture_message(
+                f"Tentative de création d'événement sur un contrat non signé : id={contract_id}", level="warning"
+            )
             raise ValueError("Impossible de créer un événement sur un contrat non signé.")
         if contract.commercial_id != commercial_id:
+            sentry_sdk.capture_message(
+                f"Accès refusé : employé id={commercial_id} a tenté de créer un événement "
+                f"sur le contrat id={contract_id}",
+                level="warning"
+            )
             raise PermissionError("Vous n'êtes pas le commercial responsable de ce contrat.")
         if end_date <= start_date:
+            sentry_sdk.capture_message(
+                f"Tentative de création d'événement avec dates incohérentes : "
+                f"start={start_date}, end={end_date}",
+                level="warning"
+            )
             raise ValueError("La date de fin doit être après la date de début.")
 
         event = Event(
@@ -56,6 +73,7 @@ class EventController:
         )
         self.session.add(event)
         self.session.commit()
+        sentry_sdk.capture_message(f"Événement créé : '{title}' (id={event.id})", level="info")
         return event
 
     def update_event(self, event_id: int,
@@ -63,11 +81,23 @@ class EventController:
         """Met à jour un événement. Accessible à la gestion et au support responsable."""
         event = self.get_event_by_id(event_id)
         if not event:
+            sentry_sdk.capture_message(
+                f"Tentative de modification d'un événement introuvable : id={event_id}", level="error"
+            )
             raise ValueError(f"Événement introuvable : {event_id}")
 
         if current_department == "support" and event.support_id != current_user_id:
+            sentry_sdk.capture_message(
+                f"Accès refusé : support id={current_user_id} a tenté de modifier l'événement id={event_id}",
+                level="warning"
+            )
             raise PermissionError("Vous n'êtes pas le support responsable de cet événement.")
         if current_department not in ("gestion", "support"):
+            sentry_sdk.capture_message(
+                f"Accès refusé : employé id={current_user_id} (département={current_department}) "
+                f"a tenté de modifier l'événement id={event_id}",
+                level="warning"
+            )
             raise PermissionError("Vous n'avez pas les droits pour modifier cet événement.")
 
         for key, value in kwargs.items():

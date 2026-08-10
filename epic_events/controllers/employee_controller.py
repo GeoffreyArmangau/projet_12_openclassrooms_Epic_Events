@@ -28,12 +28,18 @@ class EmployeeController:
                         role: str = "standard") -> Employee:
         """Crée un nouvel employé et le rattache à un département existant."""
         if role not in ("standard", "manager"):
+            sentry_sdk.capture_message(
+                f"Tentative de création d'employé avec rôle invalide : '{role}'", level="warning"
+            )
             raise ValueError("Rôle invalide : choisissez 'standard' ou 'manager'.")
 
         department = self.session.execute(
             select(Department).where(Department.name == department_name)
         ).scalar_one_or_none()
         if not department:
+            sentry_sdk.capture_message(
+                f"Tentative de création d'employé avec département introuvable : '{department_name}'", level="error"
+            )
             raise ValueError(f"Département introuvable : {department_name}")
 
         employee = Employee(
@@ -53,6 +59,9 @@ class EmployeeController:
         """Met à jour les champs d'un employé. Gère le mot de passe et le département séparément."""
         employee = self.get_employee_by_id(employee_id)
         if not employee:
+            sentry_sdk.capture_message(
+                f"Tentative de modification d'un employé introuvable : id={employee_id}", level="error"
+            )
             raise ValueError(f"Employé introuvable : {employee_id}")
         if "password" in kwargs:
             employee.set_password(kwargs.pop("password"))
@@ -61,6 +70,9 @@ class EmployeeController:
                 select(Department).where(Department.name == kwargs.pop("department_name"))
             ).scalar_one_or_none()
             if not department:
+                sentry_sdk.capture_message(
+                    f"Tentative de modification d'employé avec département introuvable", level="error"
+                )
                 raise ValueError("Département introuvable")
             employee.department_id = department.id
 
@@ -75,6 +87,10 @@ class EmployeeController:
         """Supprime un employé. Réservé aux managers (contrôle effectué dans la vue)."""
         employee = self.get_employee_by_id(employee_id)
         if not employee:
+            sentry_sdk.capture_message(
+                f"Tentative de suppression d'un employé introuvable : id={employee_id}", level="error"
+            )
             raise ValueError(f"Employé introuvable : {employee_id}")
         self.session.delete(employee)
         self.session.commit()
+        sentry_sdk.capture_message(f"Employé supprimé : id={employee_id}", level="info")

@@ -1,3 +1,4 @@
+import sentry_sdk
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from epic_events.models.client import Client
@@ -33,18 +34,27 @@ class ClientController:
         )
         self.session.add(client)
         self.session.commit()
+        sentry_sdk.capture_message(f"Client créé : {client.email} (id={client.id})", level="info")
         return client
 
     def update_client(self, client_id: int, commercial_id: int, **kwargs) -> Client:
         """Met à jour un client. Seul le commercial responsable peut modifier ses propres clients."""
         client = self.get_client_by_id(client_id)
         if not client:
+            sentry_sdk.capture_message(
+                f"Tentative de modification d'un client introuvable : id={client_id}", level="error"
+            )
             raise ValueError(f"Client introuvable : {client_id}")
         if client.commercial_id != commercial_id:
+            sentry_sdk.capture_message(
+                f"Accès refusé : employé id={commercial_id} a tenté de modifier le client id={client_id}",
+                level="warning"
+            )
             raise PermissionError("Vous n'êtes pas le commercial responsable de ce client.")
 
         for key, value in kwargs.items():
             setattr(client, key, value)
 
         self.session.commit()
+        sentry_sdk.capture_message(f"Client modifié : id={client.id}", level="info")
         return client

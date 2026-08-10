@@ -34,6 +34,11 @@ class ContractController:
                         total_amount: float, remaining_amount: float) -> Contract:
         """Crée un nouveau contrat. Le montant restant ne peut pas dépasser le total."""
         if remaining_amount > total_amount:
+            sentry_sdk.capture_message(
+                f"Tentative de création de contrat avec montant restant ({remaining_amount}) "
+                f"supérieur au total ({total_amount})",
+                level="warning"
+            )
             raise ValueError("Le montant restant ne peut pas dépasser le montant total.")
 
         contract = Contract(
@@ -45,6 +50,9 @@ class ContractController:
         )
         self.session.add(contract)
         self.session.commit()
+        sentry_sdk.capture_message(
+            f"Contrat créé : id={contract.id} (client_id={client_id}, total={total_amount})", level="info"
+        )
         return contract
 
     def update_contract(self, contract_id: int,
@@ -53,8 +61,15 @@ class ContractController:
         Log Sentry si le contrat passe de non signé à signé."""
         contract = self.get_contract_by_id(contract_id)
         if not contract:
+            sentry_sdk.capture_message(
+                f"Tentative de modification d'un contrat introuvable : id={contract_id}", level="error"
+            )
             raise ValueError(f"Contrat introuvable : {contract_id}")
         if current_department != "gestion" and contract.commercial_id != current_user_id:
+            sentry_sdk.capture_message(
+                f"Accès refusé : employé id={current_user_id} a tenté de modifier le contrat id={contract_id}",
+                level="warning"
+            )
             raise PermissionError("Vous n'avez pas les droits pour modifier ce contrat.")
 
         # On détecte la signature avant d'appliquer les changements
